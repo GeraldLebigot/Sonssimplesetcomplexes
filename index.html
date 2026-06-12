@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeu des Sons et Syllabes - CP / UPE2A</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts pour l'écriture manuscrite -->
+    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Patrick Hand', cursive;
+            background-color: #e2e8f0;
+        }
+
+        .notebook-paper {
+            background-color: #fdf6e3;
+            background-image: linear-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 100% 3rem;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            min-height: 80vh;
+            position: relative;
+            padding-top: 3rem;
+            overflow: hidden;
+        }
+
+        .margin-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 4rem;
+            width: 2px;
+            background-color: #fca5a5;
+            z-index: 0;
+        }
+
+        .content-area {
+            position: relative;
+            z-index: 1;
+            padding-left: 5rem;
+            padding-right: 1.5rem;
+            padding-bottom: 2rem;
+        }
+
+        @media (max-width: 640px) {
+            .margin-line { left: 2rem; }
+            .content-area { padding-left: 3rem; }
+            .notebook-paper { background-size: 100% 2.5rem; }
+        }
+
+        .feedback-pop {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.4s ease-in; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        button { transition: all 0.2s; }
+        button:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="p-4 md:p-8 text-xl text-slate-800">
+
+    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 px-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl text-center border-4 border-slate-200">
+            <p id="modal-message" class="text-3xl mb-8 text-slate-700"></p>
+            <div class="flex justify-center gap-4">
+                <button id="modal-cancel" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-6 py-3 rounded-2xl text-2xl hidden transition-colors shadow-sm">Annuler</button>
+                <button id="modal-confirm" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-2xl text-2xl transition-colors shadow-md border-b-4 border-blue-700">D'accord</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-5xl mx-auto notebook-paper">
+        <div class="margin-line"></div>
+        <div class="content-area">
+
+            <div id="screen-home" class="screen active text-center">
+                <h1 class="text-5xl md:text-7xl text-blue-700 font-bold mb-10 mt-4 tracking-wide">Le Jeu des Sons & Syllabes</h1>
+                <p class="text-3xl mb-12 text-slate-600">Bienvenue ! Qui es-tu ?</p>
+                
+                <div class="flex flex-col md:flex-row justify-center gap-8">
+                    <button onclick="nav('screen-student-login')" class="bg-blue-500 hover:bg-blue-600 text-white py-6 px-10 rounded-3xl text-4xl shadow-lg border-b-8 border-blue-700 transform hover:-translate-y-1">
+                        👦👧 Je suis un élève
+                    </button>
+                    <button onclick="nav('screen-teacher-login')" class="bg-purple-500 hover:bg-purple-600 text-white py-6 px-10 rounded-3xl text-4xl shadow-lg border-b-8 border-purple-700 transform hover:-translate-y-1">
+                        👩‍🏫 Je suis le maître / la maîtresse
+                    </button>
+                </div>
+            </div>
+
+            <div id="screen-student-login" class="screen text-center">
+                <button onclick="nav('screen-home')" class="text-blue-500 mb-8 flex items-center hover:underline text-2xl">
+                    <svg class="w-8 h-8 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Retour à l'accueil
+                </button>
+                <h2 class="text-5xl text-blue-700 mb-8 mt-4 font-bold">Comment t'appelles-tu ?</h2>
+                <input type="text" id="studentName" placeholder="Écris ton prénom ici" class="text-4xl p-6 border-4 border-dashed border-blue-300 rounded-2xl focus:outline-none focus:border-blue-500 w-full max-w-lg text-center bg-transparent mb-10 shadow-inner">
+                <br>
+                <button onclick="loginStudent()" class="bg-green-500 hover:bg-green-600 text-white py-4 px-10 rounded-2xl text-4xl shadow-lg border-b-4 border-green-700">
+                    C'est parti ! 🚀
+                </button>
+                <p id="student-login-error" class="text-red-500 mt-6 text-3xl hidden font-bold">N'oublie pas d'écrire ton prénom !</p>
+            </div>
+
+            <div id="screen-family-select" class="screen text-center">
+                <div class="flex justify-between items-center mb-8 border-b-2 border-slate-300 pb-4">
+                    <button onclick="nav('screen-student-login')" class="text-blue-500 flex items-center hover:underline text-xl">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                        Changer de prénom
+                    </button>
+                    <div class="text-3xl text-blue-600 font-bold bg-blue-50 px-6 py-2 rounded-full border-2 border-blue-200">
+                        Bonjour <span id="display-student-name"></span> !
+                    </div>
+                </div>
+
+                <h2 class="text-5xl text-slate-700 mb-10 font-bold">Que veux-tu travailler aujourd'hui ?</h2>
+                
+                <!-- Section Sons -->
+                <div class="bg-white p-8 rounded-3xl shadow-sm border-4 border-slate-200 mb-10">
+                    <h3 class="text-4xl text-blue-600 mb-8 font-bold border-b-4 border-blue-200 inline-block pb-2">1. Trouver les sons dans les mots</h3>
+                    <div id="sounds-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Généré en JS -->
+                    </div>
+                </div>
+
+                <!-- Section Syllabes -->
+                <div class="bg-white p-8 rounded-3xl shadow-sm border-4 border-slate-200">
+                    <h3 class="text-4xl text-purple-600 mb-8 font-bold border-b-4 border-purple-200 inline-block pb-2">2. Lire et trouver les syllabes</h3>
+                    <div id="syllables-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Généré en JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="screen-game" class="screen">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-8 border-b-2 border-slate-300 pb-4 gap-4">
+                    <button onclick="requestExitGame()" class="text-red-500 flex items-center hover:bg-red-50 px-4 py-2 rounded-xl text-2xl font-bold transition-colors">
+                        <svg class="w-8 h-8 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        Quitter
+                    </button>
+                    <div class="flex flex-wrap justify-center items-center gap-6 text-3xl font-bold">
+                        <div class="text-slate-600">
+                            Question : <span id="question-counter" class="text-blue-600">1</span>/10
+                        </div>
+                        <div class="bg-yellow-100 px-4 py-2 rounded-xl border-4 border-yellow-300 shadow-sm">
+                            ⏱️ <span id="timer-display">00:00</span>
+                        </div>
+                        <div class="bg-green-100 px-4 py-2 rounded-xl border-4 border-green-300 shadow-sm text-green-700">
+                            Score : <span id="score-display">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <h3 id="game-instruction" class="text-4xl text-slate-700 mb-4 font-bold">Trouve le mot qui contient le son :</h3>
+                    
+                    <div id="target-box" class="inline-block bg-white border-4 border-blue-400 rounded-3xl p-8 shadow-md mb-10 min-w-[250px]">
+                        <div class="text-7xl text-blue-600 font-bold mb-2" id="target-sound-text">OU</div>
+                        <div class="text-2xl text-slate-500 mb-6 font-bold" id="target-phoneme-text">[u]</div>
+                        
+                        <button onclick="playTargetSound()" class="bg-orange-100 hover:bg-orange-200 text-orange-600 p-5 rounded-full border-4 border-orange-300 shadow-sm mx-auto flex items-center justify-center transform transition hover:scale-110" aria-label="Écouter le son">
+                            <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5 10c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h2l5 5V5l-5 5H5z"></path></svg>
+                        </button>
+                    </div>
+
+                    <div id="word-options" class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                        <!-- Généré en JS -->
+                    </div>
+
+                    <div id="feedback-area" class="h-24 mt-10 flex items-center justify-center text-4xl font-bold">
+                        <!-- Injecté en JS -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="screen-end" class="screen text-center">
+                <h2 class="text-6xl text-blue-700 mb-8 mt-12 font-bold">Partie terminée !</h2>
+                <div class="text-9xl mb-8 animate-bounce" id="end-emoji">🏆</div>
+                <p class="text-5xl mb-6 font-bold text-slate-700">Bravo <span id="end-student-name" class="text-blue-600"></span> !</p>
+                <p class="text-4xl mb-8">Ton score est de <span id="end-score" class="font-bold text-green-600 text-5xl"></span> sur <span id="end-total"></span>.</p>
+                <p class="text-3xl text-slate-500 mb-12 bg-slate-100 inline-block px-6 py-3 rounded-full">Temps chronométré : <span id="end-time" class="font-bold"></span></p>
+                <br>
+                <button onclick="nav('screen-family-select')" class="bg-blue-500 hover:bg-blue-600 text-white py-5 px-10 rounded-2xl text-4xl shadow-lg border-b-8 border-blue-700 transform transition hover:-translate-y-1">
+                    Rejouer 🔄
+                </button>
+            </div>
+
+            <div id="screen-teacher-login" class="screen text-center">
+                <button onclick="nav('screen-home')" class="text-blue-500 mb-8 flex items-center hover:underline text-2xl">
+                    <svg class="w-8 h-8 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Retour à l'accueil
+                </button>
+                <svg class="w-24 h-24 mx-auto text-purple-600 mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                <h2 class="text-5xl text-purple-700 mb-6 font-bold">Espace Enseignant</h2>
+                <p class="text-2xl mb-8 text-slate-600">Entrez le mot de passe (par défaut : <span class="font-bold bg-slate-200 px-2 rounded">professeur</span>)</p>
+                
+                <input type="password" id="teacherPwd" class="text-3xl p-4 border-4 border-dashed border-purple-300 rounded-xl focus:outline-none focus:border-purple-500 w-full max-w-sm text-center bg-transparent mb-8">
+                <br>
+                <button onclick="loginTeacher()" class="bg-purple-500 hover:bg-purple-600 text-white py-4 px-10 rounded-2xl text-3xl shadow-lg border-b-4 border-purple-700 mb-8">
+                    Déverrouiller 🔓
+                </button>
+                <p id="teacher-login-error" class="text-red-500 mb-6 text-2xl font-bold hidden">Mot de passe incorrect.</p>
+
+                <button onclick="togglePasswordChangeLogin()" class="text-purple-600 hover:text-purple-800 hover:underline text-2xl mt-4 block mx-auto font-bold bg-purple-50 px-6 py-3 rounded-full border-2 border-purple-200">
+                    ⚙️ Paramétrer / Changer le mot de passe
+                </button>
+
+                <div id="password-change-area-login" class="bg-purple-100 p-8 rounded-2xl mt-8 hidden border-4 border-purple-300 max-w-lg mx-auto text-left shadow-inner">
+                    <h3 class="text-2xl font-bold text-purple-800 mb-6">Changer le mot de passe</h3>
+                    
+                    <label class="block text-slate-700 mb-2 font-bold text-xl">Ancien mot de passe :</label>
+                    <input type="password" id="oldTeacherPwd" class="w-full p-4 mb-6 rounded-xl border-2 border-purple-200 focus:outline-none focus:border-purple-500 text-xl">
+                    
+                    <label class="block text-slate-700 mb-2 font-bold text-xl">Nouveau mot de passe :</label>
+                    <input type="password" id="newTeacherPwd" class="w-full p-4 mb-6 rounded-xl border-2 border-purple-200 focus:outline-none focus:border-purple-500 text-xl">
+                    
+                    <button onclick="saveNewPasswordLogin()" class="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-4 rounded-xl font-bold text-2xl shadow">Enregistrer</button>
+                    <p id="pwd-change-msg-login" class="text-xl mt-4 font-bold text-center hidden"></p>
+                </div>
+            </div>
+
+            <div id="screen-teacher-dashboard" class="screen">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 border-b-4 border-purple-200 pb-6">
+                    <h2 class="text-4xl text-purple-700 font-bold flex items-center">
+                        <svg class="w-10 h-10 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Résultats des élèves
+                    </h2>
+                    <button onclick="nav('screen-home')" class="text-slate-500 hover:text-slate-800 flex items-center mt-4 md:mt-0 text-2xl bg-slate-100 px-4 py-2 rounded-xl">
+                        <svg class="w-8 h-8 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                        Se déconnecter
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap gap-4 mb-8">
+                    <button onclick="exportCSV()" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-xl shadow-md border-b-4 border-green-700 flex items-center text-2xl">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Exporter en CSV (Tableur)
+                    </button>
+                    <button onclick="requestClearResults()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-xl shadow-md border-b-4 border-red-700 flex items-center text-2xl">
+                        <svg class="w-6 h-6 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        Effacer les résultats
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto bg-white rounded-2xl shadow-sm border-4 border-slate-200">
+                    <table class="min-w-full text-left text-xl">
+                        <thead class="bg-purple-100 text-purple-900 border-b-4 border-purple-200 font-bold">
+                            <tr>
+                                <th class="py-4 px-6">Date</th>
+                                <th class="py-4 px-6">Élève</th>
+                                <th class="py-4 px-6">Activité</th>
+                                <th class="py-4 px-6 text-center">Score</th>
+                                <th class="py-4 px-6 text-center">Temps</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body" class="divide-y-2 divide-slate-100">
+                            <!-- Injecté via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <p id="no-results-msg" class="text-center text-slate-500 mt-6 text-2xl hidden">Aucun résultat pour le moment.</p>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Mots découpés en syllabes pour affichage bicolore. 10 questions par série.
+        const gameData = {
+            "voyelles": {
+                title: "Voyelles simples", color: "pink", icon: "🅰️",
+                questions: [
+                    { sound: "a", phoneme: "[a]", words: [["pa", "pa"], ["lou", "pe"], ["mu", "ret"]], correct: 0 },
+                    { sound: "i", phoneme: "[i]", words: [["va", "che"], ["li", "vre"], ["feu"]], correct: 1 },
+                    { sound: "o", phoneme: "[o]", words: [["vé", "lo"], ["che", "val"], ["lu", "ne"]], correct: 0 },
+                    { sound: "u", phoneme: "[y]", words: [["ta", "pis"], ["ju", "pe"], ["co", "chon"]], correct: 1 },
+                    { sound: "y", phoneme: "[i]", words: [["sty", "lo"], ["cha", "peau"], ["nez"]], correct: 0 },
+                    { sound: "a", phoneme: "[a]", words: [["la", "pin"], ["sa", "la", "de"], ["ti", "gre"]], correct: 1 },
+                    { sound: "i", phoneme: "[i]", words: [["pou", "le"], ["ra", "dis"], ["fée"]], correct: 1 },
+                    { sound: "e", phoneme: "[ə]", words: [["che", "val"], ["chi", "en"], ["chat"]], correct: 0 },
+                    { sound: "o", phoneme: "[o]", words: [["mo", "to"], ["ri", "z"], ["sa", "von"]], correct: 0 },
+                    { sound: "u", phoneme: "[y]", words: [["mur"], ["sac"], ["bol"]], correct: 0 }
+                ]
+            },
+            "accents": {
+                title: "Voyelles accentuées", color: "orange", icon: "É",
+                questions: [
+                    { sound: "é", phoneme: "[e]", words: [["fée"], ["sac"], ["bol"]], correct: 0 },
+                    { sound: "è", phoneme: "[ɛ]", words: [["lit"], ["zè", "bre"], ["loup"]], correct: 1 },
+                    { sound: "ê", phoneme: "[ɛ]", words: [["tê", "te"], ["mur"], ["rat"]], correct: 0 },
+                    { sound: "é", phoneme: "[e]", words: [["vé", "lo"], ["bus"], ["chat"]], correct: 0 },
+                    { sound: "è", phoneme: "[ɛ]", words: [["pou", "le"], ["vi", "pè", "re"], ["nid"]], correct: 1 },
+                    { sound: "ê", phoneme: "[ɛ]", words: [["for", "êt"], ["mai", "son"], ["ta", "pis"]], correct: 0 },
+                    { sound: "é", phoneme: "[e]", words: [["é", "co", "le"], ["ar", "bre"], ["loup"]], correct: 0 },
+                    { sound: "è", phoneme: "[ɛ]", words: [["che", "val"], ["rè", "gle"], ["feu"]], correct: 1 },
+                    { sound: "é", phoneme: "[e]", words: [["mo", "to"], ["bé", "bé"], ["sac"]], correct: 1 },
+                    { sound: "è", phoneme: "[ɛ]", words: [["frè", "re"], ["on", "cle"], ["cou", "sin"]], correct: 0 }
+                ]
+            },
+            "nasaux": {
+                title: "Sons Nasaux", color: "green", icon: "👃",
+                questions: [
+                    { sound: "on", phoneme: "[ɔ̃]", words: [["co", "chon"], ["chat"], ["chi", "en"]], correct: 0 },
+                    { sound: "an", phoneme: "[ɑ̃]", words: [["ma", "man"], ["pa", "pa"], ["ta", "ta"]], correct: 0 },
+                    { sound: "en", phoneme: "[ɑ̃]", words: [["vent"], ["fil"], ["mur"]], correct: 0 },
+                    { sound: "in", phoneme: "[ɛ̃]", words: [["la", "pin"], ["loup"], ["che", "val"]], correct: 0 },
+                    { sound: "un", phoneme: "[œ̃]", words: [["feu"], ["lun", "di"], ["nuit"]], correct: 1 },
+                    { sound: "on", phoneme: "[ɔ̃]", words: [["gar", "çon"], ["fille"], ["bé", "bé"]], correct: 0 },
+                    { sound: "an", phoneme: "[ɑ̃]", words: [["vé", "lo"], ["pan", "da"], ["ti", "gre"]], correct: 1 },
+                    { sound: "im", phoneme: "[ɛ̃]", words: [["tim", "bre"], ["chat"], ["bol"]], correct: 0 },
+                    { sound: "ain", phoneme: "[ɛ̃]", words: [["sac"], ["main"], ["bol"]], correct: 1 },
+                    { sound: "ein", phoneme: "[ɛ̃]", words: [["pein", "tre"], ["va", "che"], ["lit"]], correct: 0 }
+                ]
+            },
+            "complexes": {
+                title: "Sons Composés", color: "blue", icon: "🧩",
+                questions: [
+                    { sound: "ou", phoneme: "[u]", words: [["pou", "le"], ["lit"], ["sac"]], correct: 0 },
+                    { sound: "oi", phoneme: "[wa]", words: [["roi"], ["mur"], ["sel"]], correct: 0 },
+                    { sound: "au", phoneme: "[o]", words: [["chat"], ["chau", "ssu", "re"], ["nid"]], correct: 1 },
+                    { sound: "eau", phoneme: "[o]", words: [["ba", "teau"], ["vé", "lo"], ["mo", "to"]], correct: 0 },
+                    { sound: "ou", phoneme: "[u]", words: [["hi", "bou"], ["rat"], ["nid"]], correct: 0 },
+                    { sound: "eu", phoneme: "[ø]/[œ]", words: [["feu"], ["sac"], ["ta", "pis"]], correct: 0 },
+                    { sound: "œu", phoneme: "[ø]/[œ]", words: [["cœur"], ["lit"], ["rat"]], correct: 0 },
+                    { sound: "er", phoneme: "[e]", words: [["bou", "lan", "ger"], ["mur"], ["sel"]], correct: 0 },
+                    { sound: "ez", phoneme: "[e]", words: [["nez"], ["loup"], ["mo", "to"]], correct: 0 },
+                    { sound: "eu", phoneme: "[ø]/[œ]", words: [["che", "val"], ["che", "veu"], ["bol"]], correct: 1 }
+                ]
+            },
+            "consonnes": {
+                title: "Consonnes Complexes", color: "purple", icon: "🗣️",
+                questions: [
+                    { sound: "ch", phoneme: "[ʃ]", words: [["chat"], ["rat"], ["bol"]], correct: 0 },
+                    { sound: "ph", phoneme: "[f]", words: [["pho", "que"], ["lit"], ["mur"]], correct: 0 },
+                    { sound: "gn", phoneme: "[ɲ]", words: [["mo", "to"], ["a", "rai", "gnée"], ["bus"]], correct: 1 },
+                    { sound: "qu", phoneme: "[k]", words: [["qua", "tre"], ["loup"], ["fée"]], correct: 0 },
+                    { sound: "gu", phoneme: "[g]", words: [["bol"], ["gui", "ta", "re"], ["sac"]], correct: 1 },
+                    { sound: "ç", phoneme: "[s]", words: [["gar", "çon"], ["chat"], ["rat"]], correct: 0 },
+                    { sound: "ch", phoneme: "[ʃ]", words: [["va", "che"], ["nid"], ["sel"]], correct: 0 },
+                    { sound: "ph", phoneme: "[f]", words: [["pho", "to"], ["vé", "lo"], ["ta", "pis"]], correct: 0 },
+                    { sound: "qu", phoneme: "[k]", words: [["pou", "le"], ["re", "quin"], ["mur"]], correct: 1 },
+                    { sound: "gu", phoneme: "[g]", words: [["guê", "pe"], ["lit"], ["feu"]], correct: 0 }
+                ]
+            },
+            "mouillees": {
+                title: "Sons Mouillés", color: "yellow", icon: "💦",
+                questions: [
+                    { sound: "ill", phoneme: "[ij]", words: [["fille"], ["mur"], ["chat"]], correct: 0 },
+                    { sound: "ail", phoneme: "[aj]", words: [["so", "leil"], ["ail"], ["lit"]], correct: 1 },
+                    { sound: "eil", phoneme: "[ɛj]", words: [["so", "leil"], ["lu", "ne"], ["feu"]], correct: 0 },
+                    { sound: "euil", phoneme: "[œj]", words: [["é", "cu", "reuil"], ["bol"], ["rat"]], correct: 0 },
+                    { sound: "ouil", phoneme: "[uj]", words: [["gre", "nouil", "le"], ["ta", "pis"], ["sac"]], correct: 0 },
+                    { sound: "ill", phoneme: "[ij]", words: [["bi", "llet"], ["sa", "von"], ["rou", "te"]], correct: 0 },
+                    { sound: "ail", phoneme: "[aj]", words: [["che", "val"], ["por", "tail"], ["tu", "be"]], correct: 1 },
+                    { sound: "eil", phoneme: "[ɛj]", words: [["or", "teil"], ["main"], ["nez"]], correct: 0 },
+                    { sound: "euil", phoneme: "[œj]", words: [["fau", "teuil"], ["ta", "ble"], ["mur"]], correct: 0 },
+                    { sound: "ouil", phoneme: "[uj]", words: [["ci", "trouil", "le"], ["pan", "da"], ["lit"]], correct: 0 }
+                ]
+            }
+        };
+
+        const syllableData = {
+            "simples_1": {
+                title: "Syllabes simples (B, P, M, N)", color: "teal", icon: "🅱️",
+                questions: [
+                    { sound: "ba", options: ["ba", "pa", "ma"], correct: 0 },
+                    { sound: "po", options: ["bo", "po", "no"], correct: 1 },
+                    { sound: "mi", options: ["ni", "pi", "mi"], correct: 2 },
+                    { sound: "ne", options: ["ne", "me", "pe"], correct: 0 },
+                    { sound: "bu", options: ["pu", "bu", "mu"], correct: 1 },
+                    { sound: "pa", options: ["ba", "ma", "pa"], correct: 2 },
+                    { sound: "mo", options: ["mo", "no", "bo"], correct: 0 },
+                    { sound: "ni", options: ["mi", "ni", "pi"], correct: 1 },
+                    { sound: "be", options: ["pe", "me", "be"], correct: 2 },
+                    { sound: "mu", options: ["mu", "nu", "bu"], correct: 0 }
+                ]
+            },
+            "simples_2": {
+                title: "Syllabes simples (L, R, T, D)", color: "teal", icon: "🔴",
+                questions: [
+                    { sound: "la", options: ["ra", "la", "ta"], correct: 1 },
+                    { sound: "ro", options: ["ro", "lo", "do"], correct: 0 },
+                    { sound: "ti", options: ["di", "ri", "ti"], correct: 2 },
+                    { sound: "de", options: ["te", "de", "le"], correct: 1 },
+                    { sound: "lu", options: ["ru", "tu", "lu"], correct: 2 },
+                    { sound: "ra", options: ["ra", "la", "da"], correct: 0 },
+                    { sound: "to", options: ["do", "to", "ro"], correct: 1 },
+                    { sound: "di", options: ["ti", "li", "di"], correct: 2 },
+                    { sound: "le", options: ["le", "re", "te"], correct: 0 },
+                    { sound: "ru", options: ["ru", "lu", "du"], correct: 0 }
+                ]
+            },
+            "complexes": {
+                title: "Syllabes complexes (CR, BL...)", color: "indigo", icon: "🌪️",
+                questions: [
+                    { sound: "cra", options: ["cra", "cla", "pra"], correct: 0 },
+                    { sound: "blo", options: ["bro", "blo", "plo"], correct: 1 },
+                    { sound: "fri", options: ["vri", "fli", "fri"], correct: 2 },
+                    { sound: "pla", options: ["pra", "pla", "bla"], correct: 1 },
+                    { sound: "trou", options: ["clou", "trou", "prou"], correct: 1 },
+                    { sound: "clou", options: ["trou", "clou", "blou"], correct: 1 },
+                    { sound: "bra", options: ["pra", "bra", "cra"], correct: 1 },
+                    { sound: "vro", options: ["fro", "vro", "bro"], correct: 1 },
+                    { sound: "gli", options: ["cli", "gli", "pli"], correct: 1 },
+                    { sound: "dre", options: ["tre", "cre", "dre"], correct: 2 }
+                ]
+            }
+        };
+
+        let currentStudent = "";
+        let currentMode = ""; // 'sounds' ou 'syllables'
+        let currentFamilyKey = "";
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let timerSeconds = 0;
+        let timerInterval = null;
+        let isAnswering = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initFamilyButtons();
+            
+            document.getElementById('studentName').addEventListener('keypress', function(e) {
+                if(e.key === 'Enter') loginStudent();
+            });
+            document.getElementById('teacherPwd').addEventListener('keypress', function(e) {
+                if(e.key === 'Enter') loginTeacher();
+            });
+        });
+
+        let modalConfirmCallback = null;
+
+        function showModal(message, onConfirm = null) {
+            document.getElementById('modal-message').innerText = message;
+            const modal = document.getElementById('custom-modal');
+            const cancelBtn = document.getElementById('modal-cancel');
+            const confirmBtn = document.getElementById('modal-confirm');
+
+            modal.classList.remove('hidden');
+
+            if (onConfirm) {
+                cancelBtn.classList.remove('hidden');
+                modalConfirmCallback = onConfirm;
+            } else {
+                cancelBtn.classList.add('hidden');
+                modalConfirmCallback = null;
+            }
+
+            cancelBtn.onclick = () => { modal.classList.add('hidden'); };
+            confirmBtn.onclick = () => {
+                modal.classList.add('hidden');
+                if (modalConfirmCallback) modalConfirmCallback();
+            };
+        }
+
+        function nav(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function loginStudent() {
+            const nameInput = document.getElementById('studentName').value.trim();
+            const errorMsg = document.getElementById('student-login-error');
+            
+            if (nameInput === "") {
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+            errorMsg.classList.add('hidden');
+            currentStudent = nameInput;
+            document.getElementById('display-student-name').innerText = currentStudent;
+            nav('screen-family-select');
+        }
+
+        function initFamilyButtons() {
+            const soundsContainer = document.getElementById('sounds-container');
+            const syllablesContainer = document.getElementById('syllables-container');
+            
+            soundsContainer.innerHTML = "";
+            syllablesContainer.innerHTML = "";
+            
+            for (const [key, data] of Object.entries(gameData)) {
+                const btn = document.createElement('button');
+                let colorClasses = getColors(data.color);
+                btn.className = `p-4 rounded-3xl border-4 shadow-sm text-2xl flex flex-col items-center justify-center gap-2 ${colorClasses} transform transition hover:-translate-y-1 hover:shadow-md`;
+                btn.innerHTML = `<span class="text-6xl mb-2">${data.icon}</span><span class="font-bold leading-tight">${data.title}</span>`;
+                btn.onclick = () => startGame(key, 'sounds');
+                soundsContainer.appendChild(btn);
+            }
+
+            for (const [key, data] of Object.entries(syllableData)) {
+                const btn = document.createElement('button');
+                let colorClasses = getColors(data.color);
+                btn.className = `p-4 rounded-3xl border-4 shadow-sm text-2xl flex flex-col items-center justify-center gap-2 ${colorClasses} transform transition hover:-translate-y-1 hover:shadow-md`;
+                btn.innerHTML = `<span class="text-6xl mb-2">${data.icon}</span><span class="font-bold leading-tight">${data.title}</span>`;
+                btn.onclick = () => startGame(key, 'syllables');
+                syllablesContainer.appendChild(btn);
+            }
+        }
+
+        function getColors(color) {
+            if(color === 'pink') return "bg-pink-100 hover:bg-pink-200 border-pink-400 text-pink-800";
+            if(color === 'green') return "bg-green-100 hover:bg-green-200 border-green-400 text-green-800";
+            if(color === 'blue') return "bg-blue-100 hover:bg-blue-200 border-blue-400 text-blue-800";
+            if(color === 'purple') return "bg-purple-100 hover:bg-purple-200 border-purple-400 text-purple-800";
+            if(color === 'orange') return "bg-orange-100 hover:bg-orange-200 border-orange-400 text-orange-800";
+            if(color === 'yellow') return "bg-yellow-100 hover:bg-yellow-200 border-yellow-400 text-yellow-800";
+            if(color === 'teal') return "bg-teal-100 hover:bg-teal-200 border-teal-400 text-teal-800";
+            if(color === 'indigo') return "bg-indigo-100 hover:bg-indigo-200 border-indigo-400 text-indigo-800";
+            return "bg-slate-100 border-slate-400 text-slate-800";
+        }
+
+        function startGame(familyKey, mode) {
+            currentMode = mode;
+            currentFamilyKey = familyKey;
+            
+            const dataSource = mode === 'sounds' ? gameData : syllableData;
+            
+            currentQuestions = [...dataSource[familyKey].questions].sort(() => Math.random() - 0.5).slice(0, 10);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            timerSeconds = 0;
+            isAnswering = false;
+            
+            document.getElementById('score-display').innerText = score;
+            updateTimerDisplay();
+            
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timerSeconds++;
+                updateTimerDisplay();
+            }, 1000);
+
+            nav('screen-game');
+            loadQuestion();
+        }
+
+        function updateTimerDisplay() {
+            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const s = String(timerSeconds % 60).padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${m}:${s}`;
+        }
+
+        function loadQuestion() {
+            isAnswering = false;
+            const q = currentQuestions[currentQuestionIndex];
+            
+            document.getElementById('question-counter').innerText = currentQuestionIndex + 1;
+            
+            const optionsContainer = document.getElementById('word-options');
+            optionsContainer.innerHTML = "";
+            document.getElementById('feedback-area').innerHTML = "";
+
+            if (currentMode === 'sounds') {
+                document.getElementById('game-instruction').innerText = "Trouve le mot qui contient le son :";
+                document.getElementById('target-sound-text').classList.remove('hidden');
+                document.getElementById('target-phoneme-text').classList.remove('hidden');
+                
+                document.getElementById('target-sound-text').innerText = q.sound.toUpperCase();
+                document.getElementById('target-phoneme-text').innerText = q.phoneme;
+
+                let options = q.words.map((wordArray, index) => ({ wordArray, isCorrect: index === q.correct }));
+                options.sort(() => Math.random() - 0.5);
+
+                options.forEach((opt) => {
+                    const btnDiv = document.createElement('div');
+                    btnDiv.className = "bg-white border-4 border-slate-300 rounded-3xl p-6 flex items-center justify-between cursor-pointer hover:border-blue-400 hover:bg-blue-50 transition-colors shadow-sm";
+                    btnDiv.onclick = () => handleAnswer(opt.isCorrect, btnDiv);
+
+                    const wordSpan = document.createElement('span');
+                    wordSpan.className = "text-5xl font-bold ml-4 tracking-wider";
+                    wordSpan.innerHTML = opt.wordArray.map((syl, i) => `<span class="${i % 2 === 0 ? 'text-blue-700' : 'text-red-600'}">${syl}</span>`).join('');
+
+                    const earBtn = document.createElement('button');
+                    earBtn.className = "bg-slate-100 hover:bg-slate-200 text-slate-600 p-4 rounded-full border-2 border-slate-300 shadow-sm flex-shrink-0 transition-transform hover:scale-110";
+                    earBtn.innerHTML = `<svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5 10c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h2l5 5V5l-5 5H5z"></path></svg>`;
+                    earBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        speak(opt.wordArray.join(''));
+                    };
+
+                    btnDiv.appendChild(wordSpan);
+                    btnDiv.appendChild(earBtn);
+                    optionsContainer.appendChild(btnDiv);
+                });
+            } else {
+                document.getElementById('game-instruction').innerText = "Écoute bien et trouve comment s'écrit la syllabe :";
+                document.getElementById('target-sound-text').classList.add('hidden');
+                document.getElementById('target-phoneme-text').classList.add('hidden');
+                
+                setTimeout(() => playTargetSound(), 600);
+
+                let options = q.options.map((sylText, index) => ({ sylText, isCorrect: index === q.correct }));
+                options.sort(() => Math.random() - 0.5);
+
+                options.forEach((opt) => {
+                    const btnDiv = document.createElement('div');
+                    btnDiv.className = "bg-white border-4 border-slate-300 rounded-3xl p-8 flex items-center justify-center cursor-pointer hover:border-purple-400 hover:bg-purple-50 transition-colors shadow-sm text-center";
+                    btnDiv.onclick = () => handleAnswer(opt.isCorrect, btnDiv);
+
+                    const wordSpan = document.createElement('span');
+                    wordSpan.className = "text-6xl font-bold text-slate-800 tracking-wider";
+                    wordSpan.innerText = opt.sylText;
+
+                    btnDiv.appendChild(wordSpan);
+                    optionsContainer.appendChild(btnDiv);
+                });
+            }
+        }
+
+        function handleAnswer(isCorrect, element) {
+            if (isAnswering) return; 
+            isAnswering = true;
+
+            const feedbackArea = document.getElementById('feedback-area');
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('score-display').innerText = score;
+                element.classList.replace('border-slate-300', 'border-green-500');
+                element.classList.replace('hover:border-blue-400', 'border-green-500');
+                element.classList.replace('hover:border-purple-400', 'border-green-500');
+                element.classList.add('bg-green-100');
+                
+                feedbackArea.innerHTML = `<div class="bg-green-500 text-white w-full max-w-2xl mx-auto py-4 px-6 rounded-2xl shadow-lg feedback-pop flex items-center justify-center gap-4 text-3xl">✨ Bravo ! Question suivante ✨</div>`;
+            } else {
+                element.classList.replace('border-slate-300', 'border-red-500');
+                element.classList.replace('hover:border-blue-400', 'border-red-500');
+                element.classList.replace('hover:border-purple-400', 'border-red-500');
+                element.classList.add('bg-red-100');
+                
+                feedbackArea.innerHTML = `<div class="text-red-500 feedback-pop text-3xl">Oups ! Essaie encore...</div>`;
+                // Le son "Oups" a été retiré ici pour ne plus parasiter l'écoute
+            }
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < currentQuestions.length) {
+                    loadQuestion();
+                } else {
+                    endGame();
+                }
+            }, 2000);
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            nav('screen-end');
+            
+            document.getElementById('end-student-name').innerText = currentStudent;
+            document.getElementById('end-score').innerText = score;
+            document.getElementById('end-total').innerText = currentQuestions.length;
+            
+            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const s = String(timerSeconds % 60).padStart(2, '0');
+            const timeStr = `${m} min ${s} s`;
+            document.getElementById('end-time').innerText = timeStr;
+
+            const ratio = score / currentQuestions.length;
+            let emoji = "🏆";
+            if (ratio < 0.5) emoji = "💪"; 
+            if (ratio === 1) emoji = "👑"; 
+            document.getElementById('end-emoji').innerText = emoji;
+
+            const dataSource = currentMode === 'sounds' ? gameData : syllableData;
+            const typeStr = currentMode === 'sounds' ? '[Sons]' : '[Syllabes]';
+            
+            // --- CORRECTION : On referme proprement la fonction endGame et on sauvegarde le score ---
+            saveResult({
+                date: new Date().toLocaleDateString('fr-FR') + " " + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'}),
+                studentName: currentStudent,
+                familyTitle: typeStr + " " + dataSource[currentFamilyKey].title,
+                score: score,
+                total: currentQuestions.length,
+                time: timeStr
+            });
+        }
+
+        function requestExitGame() {
+            showModal("Veux-tu vraiment quitter la partie en cours ?", () => {
+                clearInterval(timerInterval);
+                nav('screen-family-select');
+            });
+        }
+
+        /* ==========================================
+           DICTIONNAIRE PHONÉTIQUE (TRICHER AVEC L'IA VOCALE)
+           ========================================== */
+        // Dictionnaire pour les phonèmes (utilise des mots existants pour forcer la bonne prononciation)
+        const ttsOverrides = {
+            "a": "ah", "e": "euh", "i": "i", "o": "oh", "u": "u", "y": "i",
+            "é": "é", "è": "è", "ê": "è",
+            "on": "on", "an": "en", "en": "en", "in": "1", "un": "1",
+            "om": "on", "am": "en", "im": "1", "ain": "1", "ein": "1",
+            "ou": "ou", "oi": "oie", "au": "oh", "eau": "oh", "eu": "euh", "œu": "euh",
+            "er": "é", "ez": "é",
+            "ch": "cheu", "ph": "feu", "gn": "nieu", "qu": "keu", "gu": "gueu", "ç": "sse",
+            "ill": "ille", 
+            "ail": "aïe", 
+            "eil": "eille", 
+            "euil": "euille", 
+            "ouil": "ouille"
+        };
+
+        // Dictionnaire spécifique pour les syllabes (utilise des homophones pour ne plus JAMAIS épeler)
+        const syllableOverrides = {
+            "cra": "cras", "blo": "blo", "fri": "frit", "pla": "plat",
+            "bra": "bras", "vro": "vrot", "gli": "glis", "dre": "dreu",
+            "ba": "bas", "pa": "pas", "ma": "mât", "po": "pot",
+            "ni": "nid", "pi": "pis", "ne": "neu", "me": "meu",
+            "pe": "peu", "bu": "but", "mu": "mue", "mo": "mot",
+            "bo": "beau", "be": "beu", "nu": "nue", "la": "las",
+            "ra": "rat", "ta": "tas", "ro": "rôt", "lo": "lot",
+            "do": "dos", "ti": "ty", "di": "dit", "ri": "riz",
+            "de": "deux", "te": "teu", "le": "le", "re": "reu",
+            "lu": "lue", "ru": "rue", "tu": "tu", "da": "dam",
+            "to": "tôt", "du": "dû", "trou": "trou", "clou": "clou"
+        };
+
+        function speak(text, mode = 'word') {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                
+                let safeText = text.toLowerCase();
+                
+                if (mode === 'phoneme' && ttsOverrides[safeText]) {
+                    safeText = ttsOverrides[safeText];
+                } else if (mode === 'syllable') {
+                    if (syllableOverrides[safeText]) {
+                        safeText = syllableOverrides[safeText];
+                    } else {
+                        // Sécurité par défaut : si une syllabe manque, on ajoute un "s" muet 
+                        // pour forcer le navigateur à la lire comme un mot pluriel et l'empêcher d'épeler.
+                        safeText = safeText + "s"; 
+                    }
+                }
+
+                const utterance = new SpeechSynthesisUtterance(safeText);
+                utterance.lang = 'fr-FR';
+                utterance.rate = 0.85; // Rythme adapté pour les élèves
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function playTargetSound() {
+            const q = currentQuestions[currentQuestionIndex];
+            if (currentMode === 'sounds') {
+                speak(q.sound, 'phoneme');
+            } else {
+                speak(q.sound, 'syllable');
+            }
+        }
+
+        const DEFAULT_PWD = "professeur";
+
+        function getPassword() {
+            return localStorage.getItem('jeuxSons_teacherPwd') || DEFAULT_PWD;
+        }
+
+        function loginTeacher() {
+            const input = document.getElementById('teacherPwd').value;
+            const errorMsg = document.getElementById('teacher-login-error');
+            
+            if (input === getPassword()) {
+                errorMsg.classList.add('hidden');
+                document.getElementById('teacherPwd').value = ''; 
+                nav('screen-teacher-dashboard');
+                loadDashboard();
+            } else {
+                errorMsg.classList.remove('hidden');
+            }
+        }
+
+        function togglePasswordChangeLogin() {
+            const area = document.getElementById('password-change-area-login');
+            area.classList.toggle('hidden');
+            document.getElementById('pwd-change-msg-login').classList.add('hidden');
+        }
+
+        function saveNewPasswordLogin() {
+            const oldPwd = document.getElementById('oldTeacherPwd').value;
+            const newPwd = document.getElementById('newTeacherPwd').value.trim();
+            const msgEl = document.getElementById('pwd-change-msg-login');
+
+            if (oldPwd !== getPassword()) {
+                msgEl.textContent = "L'ancien mot de passe est incorrect.";
+                msgEl.className = "text-xl mt-4 font-bold text-red-600 block text-center";
+                return;
+            }
+
+            if (newPwd.length === 0) {
+                msgEl.textContent = "Le nouveau mot de passe est trop court.";
+                msgEl.className = "text-xl mt-4 font-bold text-red-600 block text-center";
+                return;
+            }
+
+            localStorage.setItem('jeuxSons_teacherPwd', newPwd);
+            document.getElementById('oldTeacherPwd').value = '';
+            document.getElementById('newTeacherPwd').value = '';
+            msgEl.textContent = "Mot de passe mis à jour avec succès !";
+            msgEl.className = "text-xl mt-4 font-bold text-green-600 block text-center";
+            
+            setTimeout(() => togglePasswordChangeLogin(), 2000);
+        }
+
+        function getResults() {
+            const data = localStorage.getItem('jeuxSons_results');
+            return data ? JSON.parse(data) : [];
+        }
+
+        function saveResult(resultObj) {
+            const results = getResults();
+            results.unshift(resultObj); 
+            localStorage.setItem('jeuxSons_results', JSON.stringify(results));
+        }
+
+        function loadDashboard() {
+            const results = getResults();
+            const tbody = document.getElementById('results-table-body');
+            const noResMsg = document.getElementById('no-results-msg');
+            
+            tbody.innerHTML = "";
+            
+            if (results.length === 0) {
+                noResMsg.classList.remove('hidden');
+            } else {
+                noResMsg.classList.add('hidden');
+                results.forEach(r => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-4 px-6 border-b border-slate-200 text-lg text-slate-500">${r.date}</td>
+                        <td class="py-4 px-6 border-b border-slate-200 font-bold text-2xl">${r.studentName}</td>
+                        <td class="py-4 px-6 border-b border-slate-200 text-xl">${r.familyTitle}</td>
+                        <td class="py-4 px-6 border-b border-slate-200 text-center font-bold text-2xl ${r.score === r.total ? 'text-green-600' : 'text-blue-600'}">${r.score} / ${r.total}</td>
+                        <td class="py-4 px-6 border-b border-slate-200 text-center text-slate-600 text-xl">${r.time}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+        }
+
+        function requestClearResults() {
+            showModal("Êtes-vous sûr de vouloir supprimer tous les résultats ? Cette action est irréversible.", () => {
+                localStorage.removeItem('jeuxSons_results');
+                loadDashboard();
+            });
+        }
+
+        function exportCSV() {
+            const results = getResults();
+            if (results.length === 0) {
+                showModal("Aucun résultat à exporter.", null);
+                return;
+            }
+
+            let csvContent = "Date,Eleve,Activite,Score,Total,Temps\n";
+
+            results.forEach(r => {
+                const safeFamily = r.familyTitle.replace(/,/g, " -"); 
+                csvContent += `${r.date},${r.studentName},${safeFamily},${r.score},${r.total},${r.time}\n`;
+            });
+
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", "resultats_eleves.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+    </script>
+</body>
+</html>
